@@ -1,0 +1,16 @@
+[Unit]
+Description=Agent osobisty - bot Telegram
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Podmień CHANGE_ME na swojego użytkownika SSH na VPS
+User=CHANGE_ME
+WorkingDirectory=/home/CHANGE_ME/agent
+ExecStart=/home/CHANGE_ME/agent/venv/bin/python /home/CHANGE_ME/agent/bot.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

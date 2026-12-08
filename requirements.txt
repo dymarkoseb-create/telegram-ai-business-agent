@@ -1,0 +1,48 @@
+# Zależności agenta. Lista pokrywa AKTYWNY graf importów: bot.py + wszystko,
+# co ciągnie tools/__init__.py, plus tools/msgates.py (bot.py importuje go wprost).
+# Weryfikowane przejściem po plikach (AST), nie z pamięci — 17.08.2026.
+#
+# Dolne granice to wersje POTWIERDZONE na produkcji (pip freeze z VPS, 17.08.2026),
+# a nie wymyślone numery. Wszędzie >=, nie ==, żeby nie blokować poprawek
+# bezpieczeństwa — cenę płacimy w postaci możliwej niezgodności przy dużym skoku
+# wersji, więc po każdym `pip install -U` obowiązuje weryfikacja z workflow deploy.
+
+# --- Rdzeń: Telegram, OpenAI, baza, konfiguracja ---
+python-telegram-bot[job-queue]>=21.0   # bot.py: Application, JobQueue, TypeHandler
+openai>=1.50.0                         # llm.py, tools/invoices.py, tools/trends.py, tools/msgates.py
+aiosqlite>=0.20.0                      # database.py
+httpx>=0.27.0                          # bot.py: httpx.PoolTimeout (bot.py:436)
+python-dotenv>=1.0.0                   # config.py
+jsonschema>=4,<5                       # tools/base.py: runtime validation tool arguments
+
+# --- Trendy (RSS) ---
+feedparser>=6.0.0                      # tools/trends.py
+
+# --- Google: Gmail (5 kont) + Kalendarz ---
+# tools/gmail.py i tools/calendar.py: Credentials, Request, build.
+# Brak tych dwóch pozycji był blokadą przy odtwarzaniu agenta po awarii —
+# bot nie wstaje, bo tools/__init__.py importuje gmail i calendar bezwarunkowo.
+google-auth>=2.55.1                    # google.oauth2.credentials, google.auth.transport.requests
+google-api-python-client>=2.198.0      # googleapiclient.discovery.build
+filelock>=4.0.9,<5                     # cross-process lock plików tokenów OAuth
+
+# --- Faktury: odczyt PDF z załączników ---
+pdfplumber>=0.11.10                    # tools/invoices.py: _pdf_to_text
+
+# --- Cantix / MS Gates (oferta PDF + rysunek DXF/PDF + zrzuty ekranu) ---
+# reportlab/ezdxf/matplotlib są używane przez moduły w CANTIX_DIR (bom_pdf.py,
+# pdf_export.py), ładowane leniwie przez sys.path — nie widać ich w imporcie
+# tools/msgates.py, ale bez nich generowanie oferty pada w trakcie działania.
+Pillow>=12.2.0                         # tools/msgates.py: PIL.Image (obróbka zrzutów)
+reportlab>=4.0.0
+ezdxf>=1.1
+matplotlib>=3.7
+
+# --- Autoryzacja Google: WYTWORZENIE tokenów, nie praca bota ---
+# Bot tej biblioteki NIE importuje. Odświeżanie ważnego tokenu robi Request
+# z google-auth; oauthlib jest potrzebny dopiero do przeprowadzenia zgody OAuth
+# i zapisania token_gmail_<alias>.json (skrypty google_auth.py / google_auth_gmail.py
+# na serwerze). Zostaje na liście, bo ten plik ma służyć ODTWORZENIU agenta po
+# awarii, a wtedy tokenów może nie być wcale albo mogą być już nieodnawialne —
+# bez tej pozycji odtworzenie zatrzymuje się na 5 skrzynkach Gmail i kalendarzu.
+google-auth-oauthlib>=1.4.0
